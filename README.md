@@ -1,4 +1,4 @@
-# Sogent Execution Receipts
+# AI Agent Execution Receipts — Sogent SDK
 
 **Don't trust an agent's statement. Verify its execution.**
 
@@ -43,8 +43,8 @@ flowchart LR
 ## Install and run
 
 ```sh
-git clone https://github.com/khtrist/sogent-execution-receipts.git
-cd sogent-execution-receipts
+git clone https://github.com/khtrist/ai-agent-execution-receipts.git
+cd ai-agent-execution-receipts
 npm ci
 npm test
 npm run demo
