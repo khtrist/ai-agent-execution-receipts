@@ -1,0 +1,14 @@
+Sogent Execution Receipts — open-source preview 0.1.0
+
+The core is adapted from the existing Sogent runner semantic receipt and redaction
+implementations (semantic-tools/receipts.ts, semantic-tools/redaction.ts and
+protocol/semantic-tool-receipts.ts). The upstream source baseline carries the
+Paperclip AI MIT license (Copyright (c) 2025 Paperclip AI); its complete original
+license is preserved in LICENSE. Modifications for this standalone package and
+the newly implemented SQLite adapter and tests are released under the same MIT
+terms, Copyright (c) 2026 Sogent.
+
+The public profile intentionally differs from the internal protocol in metadata
+validation, canonical input bounds and receipt ID encoding. No internal
+provider credentials, company identifiers, production logs, configuration,
+connector implementations, databases or private fixtures are included.

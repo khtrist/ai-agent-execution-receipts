@@ -1,0 +1,50 @@
+{
+  "name": "sogent-execution-receipts",
+  "version": "0.1.0",
+  "description": "Provider-neutral execution receipts and a restart-safe idempotency journal for AI agents.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./sqlite": {
+      "types": "./dist/sqlite.d.ts",
+      "import": "./dist/sqlite.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "SECURITY.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepack": "npm run build",
+    "demo": "node examples/demo.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "5.9.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/khtrist/sogent-execution-receipts.git"
+  },
+  "keywords": [
+    "ai-agents",
+    "execution-receipts",
+    "idempotency",
+    "audit",
+    "recovery",
+    "mcp",
+    "typescript"
+  ]
+}
