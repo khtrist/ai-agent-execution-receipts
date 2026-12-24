@@ -1,5 +1,7 @@
 # AI Agent Execution Receipts — Sogent SDK
 
+**Sogent project:** [sogent.az](https://sogent.az/en/) · [Agent security and audit history](https://sogent.az/en/product/security/) · [Documentation](https://docs.sogent.az/)
+
 **Don't trust an agent's statement. Verify its execution.**
 
 A small, provider-neutral TypeScript SDK that separates an intended operation,
