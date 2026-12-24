@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createSogentSemanticInputReceipt as input, createSogentSemanticResultReceipt as result,
+createSogentSemanticReconciledReceipt as reconciled, validateReceipt, verifyContentDigest,
+validateReceiptPair, digestSogentSemanticContent as digest,digestPublicIntent,canonicalJson} from '../dist/index.js';
+const base={operationId:'op',callId:'call1',correlation:{runId:'run1',normalizedSessionId:'session',turnId:'turn',itemId:'item'},idempotencyKey:'key',content:{x:1}};
+const terminal={...base,outcome:'succeeded',code:'ok',retryable:false,authorizationBoundary:'revision',auditReceiptId:'provider-receipt'};
+test('canonical order, arrays preserve order',()=>{assert.equal(digest({a:1,b:2}),digest({b:2,a:1}));assert.notEqual(digest([1,2]),digest([2,1]));});
+test('credential content is redacted before digest',()=>{const a={apiKey:'synthetic-one',nested:{password:'a'}};const b={apiKey:'synthetic-two',nested:{password:'b'}};assert.equal(digest(a),digest(b));const r=input({...base,content:a});assert(!JSON.stringify(r).includes('synthetic-one'));assert(verifyContentDigest(r,b));});
+test('different public content fails digest',()=>{const r=input(base);assert(verifyContentDigest(r,{x:1}));assert(!verifyContentDigest(r,{x:2}));});
+test('all three phases validate',()=>{assert(validateReceipt(input(base)));assert(validateReceipt(result(terminal)));assert(validateReceipt(reconciled(terminal)));assert(validateReceiptPair(input(base),result(terminal)));assert(validateReceiptPair(input(base),reconciled(terminal)));});
+test('idempotent retries with changed call id share id',()=>{assert.equal(result(terminal).operationReceiptId,result({...terminal,callId:'call2'}).operationReceiptId);});
+test('tuple identity avoids colon ambiguity and call/key collision',()=>{const a=result({...terminal,correlation:{...base.correlation,runId:'r:a'},operationId:'b'});const b=result({...terminal,correlation:{...base.correlation,runId:'r'},operationId:'a:b'});assert.notEqual(a.operationReceiptId,b.operationReceiptId);assert.notEqual(result({...terminal,idempotencyKey:null,callId:'key'}).operationReceiptId,result(terminal).operationReceiptId);});
+test('strict metadata validation rejects unknown and secret ids',()=>{assert.throws(()=>input({...base,extra:'leak'}));assert.throws(()=>input({...base,correlation:{...base.correlation,customer:'private'}}));assert.throws(()=>input({...base,callId:'ghp_abcdefghijklm'}));assert.throws(()=>input({...base,operationId:'https://host?token=abc'}));});
+test('strict shape rejects tampering to id, phase, version, correlation or extras',()=>{const r=result(terminal);for(const patched of [{operationReceiptId:'wrong'},{schemaVersion:2},{phase:'input'},{outcome:'made_up'},{unexpected:1},{correlation:{...r.correlation,runId:'other'}}])assert(!validateReceipt({...r,...patched}));});
+test('pair validation binds call and entire correlation',()=>{assert(!validateReceiptPair(input(base),result({...terminal,callId:'retry'})));assert(!validateReceiptPair(input(base),result({...terminal,correlation:{...base.correlation,turnId:'other'}})));});
+test('references deduplicated and only typed opaque references',()=>{const r=input({...base,references:[{kind:'task',id:'a'},{kind:'task',id:'a'}]});assert.deepEqual(r.content.references,[{kind:'task',id:'a'}]);assert.throws(()=>input({...base,references:[{kind:'x',id:'a'}]}));assert.throws(()=>input({...base,references:[{kind:'task',id:'a',token:'x'}]}));});
+test('reject non-json and ambiguous or cyclic data',()=>{const cycle={};cycle.self=cycle;for(const v of [undefined,NaN,Infinity,1n,new Date(),cycle,[,1],{a:undefined},new Map(),Object.create({x:1})])assert.throws(()=>canonicalJson(v));});
+test('reject getters without invoking them',()=>{let calls=0;const getter={get x(){calls++;return 1;}};assert.throws(()=>input({...base,content:getter}));const hidden={...base};Object.defineProperty(hidden,'callId',{get(){calls++;return 'call';},enumerable:false});assert.throws(()=>input(hidden));assert.equal(calls,0);});
+test('bounded JSON enforced',()=>{assert.throws(()=>digest('x'.repeat(200001)));assert.throws(()=>digest(Array(513).fill(0)));let x=0;for(let i=0;i<18;i++)x={x};assert.throws(()=>digest(x));});
+test('public intent refuses protected and lossy data',()=>{assert.throws(()=>digestPublicIntent({password:'x'}));assert.throws(()=>digestPublicIntent({note:'Bearer synthetic-access-token'}));assert.equal(digestPublicIntent({a:1,b:2}),digestPublicIntent({b:2,a:1}));});
+test('verification handles malformed inputs and non-json values',()=>{assert(!verifyContentDigest(null,{}));assert(!verifyContentDigest(input(base),undefined));assert(!validateReceipt({}));});
+
+test('untrusted receipt getter is rejected before invocation',()=>{let calls=0;const r={get schema(){calls++;return 'sogent.prp.semantic_tool.v1';}};assert(!validateReceipt(r));assert.equal(calls,0);});
